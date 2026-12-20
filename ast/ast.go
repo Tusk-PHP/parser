@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/Tusk-PHP/lsp/internal/php/token"
+	"github.com/Tusk-PHP/parser/token"
 )
 
 //go:generate go run ./gen

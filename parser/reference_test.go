@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Tusk-PHP/lsp/internal/php/ast"
-	"github.com/Tusk-PHP/lsp/internal/php/phpref"
+	"github.com/Tusk-PHP/parser/ast"
+	"github.com/Tusk-PHP/parser/internal/phpref"
 )
 
 const parseScript = `    try {

@@ -1,6 +1,6 @@
 package lexer
 
-import "github.com/Tusk-PHP/lsp/internal/php/token"
+import "github.com/Tusk-PHP/parser/token"
 
 // IsName reports whether a token of kind, written after a token of kind
 // prev (the code token before it, trivia skipped), is a name: an identifier,

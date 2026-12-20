@@ -1,0 +1,7 @@
+# Changes to these paths need a review from the maintainer before they can be
+# merged into main. See AGENTS.md for the principles they protect.
+
+/.github/    @d8vjork
+/AGENTS.md   @d8vjork
+/LICENSE     @d8vjork
+/go.mod      @d8vjork

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Tusk-PHP/lsp/internal/php/token"
+	"github.com/Tusk-PHP/parser/token"
 )
 
 type PHP struct {
@@ -68,7 +68,7 @@ func skipOutsideCI(t testing.TB, reason string) {
 func Corpus(t testing.TB) []string {
 	t.Helper()
 	_, here, _, _ := runtime.Caller(0)
-	root := filepath.Join(filepath.Dir(here), "..", "..", "..", "testdata")
+	root := filepath.Join(filepath.Dir(here), "..", "..", "testdata")
 	var files []string
 	for _, dir := range []string{"project", "laravel/vendor", "symfony/vendor"} {
 		_ = filepath.WalkDir(filepath.Join(root, dir), func(path string, d fs.DirEntry, err error) error {

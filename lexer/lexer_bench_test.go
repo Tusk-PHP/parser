@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Tusk-PHP/lsp/internal/php/lexer"
-	"github.com/Tusk-PHP/lsp/internal/php/token"
+	"github.com/Tusk-PHP/parser/lexer"
+	"github.com/Tusk-PHP/parser/token"
 )
 
 func benchCorpus(b *testing.B) []string {
 	b.Helper()
 	var sources []string
-	_ = filepath.WalkDir("../../../testdata/laravel/vendor", func(path string, d os.DirEntry, err error) error {
+	_ = filepath.WalkDir("../testdata/laravel/vendor", func(path string, d os.DirEntry, err error) error {
 		if err == nil && !d.IsDir() && strings.HasSuffix(path, ".php") {
 			if data, err := os.ReadFile(path); err == nil {
 				sources = append(sources, string(data))
@@ -51,7 +51,7 @@ func BenchmarkLexFile(b *testing.B) {
 		{"php-parser-tables", "nikic/php-parser/lib/PhpParser/Parser/Php8.php"},
 	} {
 		b.Run(bc.name, func(b *testing.B) {
-			data, err := os.ReadFile(filepath.Join("../../../testdata/laravel/vendor", bc.path))
+			data, err := os.ReadFile(filepath.Join("../testdata/laravel/vendor", bc.path))
 			if err != nil {
 				b.Skip("the Laravel fixture's vendor tree isn't installed")
 			}

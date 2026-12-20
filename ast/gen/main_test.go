@@ -16,6 +16,6 @@ func TestChildrenIsGeneratedFromTheNodes(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(got, want) {
-		t.Error("children_generated.go is out of date: run go generate ./internal/php/ast")
+		t.Error("children_generated.go is out of date: run go generate ./ast")
 	}
 }

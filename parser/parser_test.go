@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Tusk-PHP/lsp/internal/php/ast"
-	"github.com/Tusk-PHP/lsp/internal/php/lexer"
-	"github.com/Tusk-PHP/lsp/internal/php/phpref"
-	"github.com/Tusk-PHP/lsp/internal/php/token"
-	"github.com/Tusk-PHP/lsp/internal/strict"
+	"github.com/Tusk-PHP/parser/ast"
+	"github.com/Tusk-PHP/parser/internal/phpref"
+	"github.com/Tusk-PHP/parser/internal/strict"
+	"github.com/Tusk-PHP/parser/lexer"
+	"github.com/Tusk-PHP/parser/token"
 )
 
 var programs = []string{

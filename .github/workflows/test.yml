@@ -1,0 +1,99 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install the Laravel and Symfony corpus
+        run: |
+          composer install --working-dir testdata/laravel --no-interaction --no-progress --prefer-dist --no-scripts
+          composer install --working-dir testdata/symfony --no-interaction --no-progress --prefer-dist --no-scripts
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l $(git ls-files '*.go'))
+          if [ -n "$unformatted" ]; then
+            echo "These files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      # The language server also builds for the web.
+      - name: Build for wasip1
+        env:
+          GOOS: wasip1
+          GOARCH: wasm
+          CGO_ENABLED: '0'
+        run: go build ./...
+
+      # The comparisons with PHP skip under -race and run in the next step.
+      - name: Test
+        run: go test -race -timeout 600s ./...
+
+      - name: Pull the reference PHP images
+        run: for v in 7.4 8.0 8.5 8.6; do docker pull --quiet php:$v-cli; done
+
+      # The lexer and parser compared with each PHP in TUSK_PHP_TOKENIZERS
+      # (the runner's 8.4, and 7.4, 8.0, 8.5 and 8.6 from their images) and
+      # with nikic/php-parser in every version mode.
+      - name: Compare with PHP
+        env:
+          TUSK_PHP_TOKENIZERS: >-
+            php;docker run --rm -i -v /tmp:/tmp:ro php:7.4-cli php;docker run --rm -i -v /tmp:/tmp:ro php:8.0-cli php;docker run --rm -i -v /tmp:/tmp:ro php:8.5-cli php;docker run --rm -i -v /tmp:/tmp:ro php:8.6-cli php
+        run: go test -timeout 600s ./lexer/... ./parser/...
+
+  fuzz:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Fuzz the lexer (120 s)
+        run: go test -run='^$' -fuzz=FuzzLex -fuzztime=120s ./lexer/
+
+      - name: Fuzz the parser (120 s)
+        run: go test -run='^$' -fuzz=FuzzParse -fuzztime=120s ./parser/
+
+      - name: Upload fuzz crashers
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crashers
+          path: |
+            lexer/testdata/fuzz/
+            parser/testdata/fuzz/
+          if-no-files-found: ignore

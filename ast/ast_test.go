@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	phpast "github.com/Tusk-PHP/lsp/internal/php/ast"
-	"github.com/Tusk-PHP/lsp/internal/php/parser"
-	"github.com/Tusk-PHP/lsp/internal/php/token"
+	phpast "github.com/Tusk-PHP/parser/ast"
+	"github.com/Tusk-PHP/parser/parser"
+	"github.com/Tusk-PHP/parser/token"
 )
 
 func nodeTypes(t *testing.T) []string {

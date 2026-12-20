@@ -1,0 +1,3 @@
+# Composer installs the test corpus here from the committed lock files.
+/testdata/laravel/vendor/
+/testdata/symfony/vendor/

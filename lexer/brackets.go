@@ -1,6 +1,6 @@
 package lexer
 
-import "github.com/Tusk-PHP/lsp/internal/php/token"
+import "github.com/Tusk-PHP/parser/token"
 
 var closingKinds = map[token.Kind]token.Kind{
 	token.LeftParen:   token.RightParen,

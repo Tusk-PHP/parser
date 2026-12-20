@@ -1,6 +1,6 @@
 package lexer
 
-import "github.com/Tusk-PHP/lsp/internal/php/token"
+import "github.com/Tusk-PHP/parser/token"
 
 func StatementStart(tokens []Token, first int) int {
 	start, depth := first, 0

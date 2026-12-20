@@ -1,6 +1,6 @@
 package lexer
 
-import "github.com/Tusk-PHP/lsp/internal/php/token"
+import "github.com/Tusk-PHP/parser/token"
 
 func literalCloser(kind token.Kind) (token.Kind, bool) {
 	switch kind {

@@ -1,8 +1,8 @@
 package parser
 
 import (
-	"github.com/Tusk-PHP/lsp/internal/php/ast"
-	"github.com/Tusk-PHP/lsp/internal/php/token"
+	"github.com/Tusk-PHP/parser/ast"
+	"github.com/Tusk-PHP/parser/token"
 )
 
 func (p *parser) statements(stop func(token.Kind) bool) []ast.Stmt {

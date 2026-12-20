@@ -3,8 +3,8 @@ package parser
 import (
 	"testing"
 
-	"github.com/Tusk-PHP/lsp/internal/php/phpref"
-	"github.com/Tusk-PHP/lsp/internal/php/token"
+	"github.com/Tusk-PHP/parser/internal/phpref"
+	"github.com/Tusk-PHP/parser/token"
 )
 
 func BenchmarkParse(b *testing.B) {

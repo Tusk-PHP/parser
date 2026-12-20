@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Tusk-PHP/lsp/internal/php/token"
+	"github.com/Tusk-PHP/parser/token"
 )
 
 func TestGrammarRangeParsesWithTheNewestGrammarThatHasNoErrors(t *testing.T) {

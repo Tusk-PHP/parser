@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Tusk-PHP/lsp/internal/php/ast"
-	"github.com/Tusk-PHP/lsp/internal/php/phpref"
-	"github.com/Tusk-PHP/lsp/internal/php/token"
+	"github.com/Tusk-PHP/parser/ast"
+	"github.com/Tusk-PHP/parser/internal/phpref"
+	"github.com/Tusk-PHP/parser/token"
 )
 
 const shapeScript = `    static $parser;
@@ -131,7 +131,7 @@ func TestOperatorTreesMatchPHPParser(t *testing.T) {
 		t.Skip("needs a local PHP 8.4 or later to run nikic/php-parser")
 	}
 	_, here, _, _ := runtime.Caller(0)
-	autoload := filepath.Join(filepath.Dir(here), "..", "..", "..", "testdata", "laravel", "vendor", "autoload.php")
+	autoload := filepath.Join(filepath.Dir(here), "..", "testdata", "laravel", "vendor", "autoload.php")
 	sources := phpref.ReadAll(t, phpref.Corpus(t))
 	for i, src := range programs {
 		sources["program "+strconv.Itoa(i)] = src

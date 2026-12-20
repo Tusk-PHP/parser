@@ -3,7 +3,7 @@ package lexer
 import (
 	"testing"
 
-	"github.com/Tusk-PHP/lsp/internal/php/token"
+	"github.com/Tusk-PHP/parser/token"
 )
 
 func TestIsNameReadsKeywordsWhereANameGoes(t *testing.T) {
