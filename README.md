@@ -74,6 +74,12 @@ TUSK_PHP_TOKENIZERS='php;docker run --rm -i -v /tmp:/tmp:ro php:7.4-cli php' go 
 `TUSK_STRICT=1` makes the parser panic instead of recovering from an internal
 error, for development. See [AGENTS.md](AGENTS.md) for the rules changes follow.
 
+## Issues
+
+Bugs and feature requests are tracked in
+[Tusk-PHP/lsp](https://github.com/Tusk-PHP/lsp/issues) with the
+`area: parser` label. Pull requests go here.
+
 ## License
 
 MIT
