@@ -252,7 +252,9 @@ func (p *parser) expect(k token.Kind) bool {
 	if p.accept(k) {
 		return true
 	}
-	p.unexpected("expected " + kindName(k))
+	if span := p.tokSpan(); p.reports(span) {
+		p.addUnexpected(span, "expected "+kindName(k))
+	}
 	return false
 }
 
@@ -278,23 +280,45 @@ func kindName(k token.Kind) string {
 	return "'" + k.Text() + "'"
 }
 
-func (p *parser) unexpected(message string) {
+// unexpected reports a syntax error at the current token. It checks whether the
+// error is kept before building the message: recovery reports at every point it
+// resyncs, and most of those land where an error was already reported.
+func (p *parser) unexpected(detail string) {
+	if span := p.tokSpan(); p.reports(span) {
+		p.addUnexpected(span, detail)
+	}
+}
+
+func (p *parser) tokSpan() ast.Span {
 	t := p.tok()
-	found := "end of file"
+	return ast.Span{Start: t.Start, End: t.End}
+}
+
+// addUnexpected appends a syntax error at the current token, which a reports
+// check on span has already kept.
+func (p *parser) addUnexpected(span ast.Span, detail string) {
+	t := p.tok()
+	found, quote, separator := "end of file", "", ""
 	if t.Kind != eof {
-		found = "'" + t.Text(p.src) + "'"
+		found, quote = t.Text(p.src), "'"
 	}
-	if message != "" {
-		message = ", " + message
+	if detail != "" {
+		separator = ", "
 	}
-	p.errorAt(ast.Span{Start: t.Start, End: t.End}, "syntax error, unexpected "+found+message)
+	p.errors = append(p.errors, ast.Error{Span: span, Message: "syntax error, unexpected " + quote + found + quote + separator + detail})
 }
 
 func (p *parser) errorAt(span ast.Span, message string) {
-	if n := len(p.errors); n > 0 && p.errors[n-1].Start == span.Start || p.truncated && span.Start == uint32(len(p.src)) {
-		return
+	if p.reports(span) {
+		p.errors = append(p.errors, ast.Error{Span: span, Message: message})
 	}
-	p.errors = append(p.errors, ast.Error{Span: span, Message: message})
+}
+
+// reports says whether an error at span is kept: not at the same start as the
+// previous one, nor at the end of a source the caller truncated.
+func (p *parser) reports(span ast.Span) bool {
+	n := len(p.errors)
+	return (n == 0 || p.errors[n-1].Start != span.Start) && (!p.truncated || span.Start != uint32(len(p.src)))
 }
 
 func (p *parser) requires(v token.Version, start uint32, feature string) {
