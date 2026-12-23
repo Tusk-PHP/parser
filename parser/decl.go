@@ -495,8 +495,9 @@ func (p *parser) hooks() []*ast.PropertyHook {
 	p.requires(token.PHP84, start, "property hooks")
 	var hooks []*ast.PropertyHook
 	for p.peek() != token.RightBrace && p.peek() != eof {
-		hookStart := p.start()
+		hookStart, from := p.start(), p.pos
 		hook := &ast.PropertyHook{Attrs: p.attributes(), Modifiers: p.modifiers()}
+		hook.Doc = p.docSince(from)
 		p.checkModifiers(hook.Modifiers, onHook)
 		if isAmpersand(p.peek()) {
 			p.next()

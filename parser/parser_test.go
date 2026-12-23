@@ -993,6 +993,25 @@ func TestAnUnclosedListReachesTheTokenAfterIt(t *testing.T) {
 	}
 }
 
+func TestPropertyHooksKeepTheirDocComments(t *testing.T) {
+	src := "<?php\nclass C {\n    /** Prop. */\n    public int $a {\n        /** Get. */\n        get => 1;\n        set {}\n    }\n    public int $b {\n        #[A] /** After attribute. */ get => 2;\n        /** Before attribute. */ #[B] final set(int $v) {}\n    }\n    public function __construct(public int $d { final /** After modifier. */ get => 4; }) {}\n}\n"
+	file := Parse(src, token.Latest)
+	if len(file.Errors) != 0 {
+		t.Fatalf("errors: %v", file.Errors)
+	}
+	var got []string
+	ast.Walk(file, func(n ast.Node) bool {
+		if h, ok := n.(*ast.PropertyHook); ok {
+			got = append(got, h.Doc.Text(src))
+		}
+		return true
+	})
+	want := []string{"/** Get. */", "", "/** After attribute. */", "/** Before attribute. */", "/** After modifier. */"}
+	if !slices.Equal(got, want) {
+		t.Errorf("hook docs %q, want %q", got, want)
+	}
+}
+
 func TestDocCommentsSurviveAttributesAndModifiers(t *testing.T) {
 	src := "<?php\n#[A]\n/** fn */\nfunction f(\n    /** Leading. */\n    string $a,\n    string $b = 'x' /** Trailing with a default. */,\n    int $c /** Trailing. */,\n    $d,\n    #[B] /** After attribute. */ $e\n) {}\nclass C {\n    /** Before attribute. */\n    #[Route('/c')]\n    public function index() {}\n    #[Route('/d')]\n    /** After attribute. */\n    public function show() {}\n    #[A] /** Prop. */ public int $p;\n}\n"
 	file := Parse(src, token.Latest)
