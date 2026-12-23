@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/Tusk-PHP/parser/ast"
+	"github.com/Tusk-PHP/parser/lexer"
 	"github.com/Tusk-PHP/parser/token"
 )
 
@@ -349,8 +350,13 @@ func (p *parser) primary() ast.Expr {
 		return &ast.Variable{Span: p.span(start)}
 	case token.Dollar:
 		return p.variableVariable()
-	case token.IntegerLiteral, token.FloatLiteral, token.ConstantString:
-		p.next()
+	case token.IntegerLiteral, token.FloatLiteral:
+		p.checkOctal(p.next())
+		return &ast.Literal{Kind: k, Span: p.span(start)}
+	case token.ConstantString:
+		if tok := p.next(); p.src[tok.End-1] == '"' {
+			p.checkEscapes(tok)
+		}
 		return &ast.Literal{Kind: k, Span: p.span(start)}
 	case token.EncapsedAndWhitespace:
 		p.unterminatedAt(ast.Span{Start: start, End: start + 1}, "unterminated string")
@@ -965,12 +971,15 @@ func (p *parser) match() ast.Expr {
 func (p *parser) interpolated(open, close token.Kind) ast.Expr {
 	start := p.start()
 	opening := p.next()
+	nowdoc := open == token.StartHeredoc && strings.HasSuffix(strings.TrimRight(opening.Text(p.src), lineBreaks), "'")
 	s := &ast.InterpolatedString{Kind: open}
 	for k := p.peek(); k != close && k != eof; k = p.peek() {
 		partStart := p.start()
 		switch k {
 		case token.EncapsedAndWhitespace:
-			p.next()
+			if part := p.next(); !nowdoc {
+				p.checkEscapes(part)
+			}
 			s.Parts = append(s.Parts, &ast.StringPart{Span: p.span(partStart)})
 		case token.Variable:
 			s.Parts = append(s.Parts, p.variableInString())
@@ -993,6 +1002,27 @@ func (p *parser) interpolated(open, close token.Kind) ast.Expr {
 	}
 	s.Span = p.span(start)
 	return s
+}
+
+func (p *parser) checkOctal(number lexer.Token) {
+	if at := lexer.InvalidOctalDigit(number.Text(p.src)); at >= 0 {
+		start := number.Start + uint32(at)
+		p.errorAt(ast.Span{Start: start, End: start + 1}, "invalid digit in an octal literal")
+	}
+}
+
+// checkEscapes reports the first \u{...} in part that PHP refuses, as PHP
+// stops at it too.
+func (p *parser) checkEscapes(part lexer.Token) {
+	at, end, tooLarge := lexer.InvalidCodepoint(part.Text(p.src))
+	if at < 0 {
+		return
+	}
+	message := "invalid UTF-8 codepoint escape sequence"
+	if tooLarge {
+		message = "UTF-8 codepoint escape is too large"
+	}
+	p.errorAt(ast.Span{Start: part.Start + uint32(at), End: part.Start + uint32(end)}, message)
 }
 
 func (p *parser) variableInString() ast.Expr {
