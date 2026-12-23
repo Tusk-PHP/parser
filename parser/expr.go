@@ -623,7 +623,7 @@ func (p *parser) classStartsNextStatement() bool {
 		return true
 	}
 	gap := p.src[p.toks[name-1].End:p.toks[name].Start]
-	return strings.IndexByte(gap, '\n') >= 0 || !startsMemberName(p.toks[name].Kind)
+	return strings.ContainsAny(gap, lineBreaks) || !startsMemberName(p.toks[name].Kind)
 }
 
 // startsMemberName reports whether k can follow `::` in a finished access:

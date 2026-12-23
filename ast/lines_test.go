@@ -1,6 +1,9 @@
 package ast
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestLinesPosition(t *testing.T) {
 	lines := NewLines("ab\ncd\n\nef")
@@ -27,6 +30,20 @@ func TestLinesOffsetStaysOnItsLine(t *testing.T) {
 	} {
 		if got, inside := lines.Offset(c.line, c.col, len(src)); got != c.want || inside != c.inside {
 			t.Errorf("%d:%d: %d %v, want %d %v", c.line, c.col, got, inside, c.want, c.inside)
+		}
+	}
+}
+
+func TestLinesEndAtEveryLineBreakPHPKnows(t *testing.T) {
+	for src, want := range map[string]Lines{
+		"a\r\nb":       {0, 3},
+		"a\rb\r":       {0, 2, 4},
+		"a\rb\nc\r\nd": {0, 2, 4, 7},
+		"a\n\rb":       {0, 2, 3},
+		"\r\r\n":       {0, 1, 3},
+	} {
+		if got := NewLines(src); !slices.Equal(got, want) {
+			t.Errorf("%q: %v, want %v", src, got, want)
 		}
 	}
 }

@@ -42,6 +42,7 @@ type parser struct {
 
 const (
 	maxDepth            = 4096
+	lineBreaks          = "\r\n"
 	internalErrorPrefix = "internal parser error: "
 )
 
@@ -381,7 +382,7 @@ func (p *parser) atStatementStart() bool {
 }
 
 func (p *parser) onLaterLine() bool {
-	return p.pos > 0 && p.pos < len(p.toks) && strings.IndexByte(p.src[p.toks[p.pos-1].End:p.toks[p.pos].Start], '\n') >= 0
+	return p.pos > 0 && p.pos < len(p.toks) && strings.ContainsAny(p.src[p.toks[p.pos-1].End:p.toks[p.pos].Start], lineBreaks)
 }
 
 func (p *parser) closingParen(open int) int {

@@ -5,10 +5,19 @@ import (
 	"strings"
 )
 
+// Lines holds where each line starts. A line ends at \n, \r\n or \r, as in PHP.
 type Lines []uint32
 
 func NewLines(src string) Lines {
 	starts := make(Lines, 1, len(src)/32+1)
+	if strings.IndexByte(src, '\r') >= 0 {
+		for i := range len(src) {
+			if src[i] == '\n' || src[i] == '\r' && (i+1 == len(src) || src[i+1] != '\n') {
+				starts = append(starts, uint32(i+1))
+			}
+		}
+		return starts
+	}
 	for i := strings.IndexByte(src, '\n'); i >= 0; {
 		starts = append(starts, uint32(i+1))
 		next := strings.IndexByte(src[i+1:], '\n')

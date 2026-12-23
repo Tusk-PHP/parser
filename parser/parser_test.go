@@ -611,7 +611,8 @@ func checkTree(t *testing.T, src string, version token.Version) {
 
 func treeProblem(src string, version token.Version) string {
 	var toks []lexer.Token
-	for _, tok := range lexer.Lex(src, version) {
+	all, _ := skipShebang(src, lexer.Lex(src, version))
+	for _, tok := range all {
 		if tok.Kind != token.Whitespace && tok.Kind != token.Comment && tok.Kind != token.DocComment {
 			toks = append(toks, tok)
 		}
