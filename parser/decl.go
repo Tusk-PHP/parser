@@ -358,11 +358,13 @@ func (p *parser) members() []ast.Member {
 		return nil
 	}
 	from := p.memberStack.mark()
+	p.classBodies++
 	for p.peek() != token.RightBrace && p.peek() != eof {
 		before := p.pos
 		p.memberStack.push(p.member())
 		p.ensureProgress(before)
 	}
+	p.classBodies--
 	members := p.memberStack.take(from)
 	p.expect(token.RightBrace)
 	return members

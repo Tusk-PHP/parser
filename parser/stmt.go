@@ -7,7 +7,7 @@ import (
 
 func (p *parser) statements(stop func(token.Kind) bool) []ast.Stmt {
 	from := p.stmtStack.mark()
-	for k := p.peek(); k != eof && k != token.RightBrace && !stop(k); k = p.peek() {
+	for k := p.peek(); k != eof && k != token.RightBrace && !stop(k) && !p.startsMember(k); k = p.peek() {
 		before := p.pos
 		if s := p.statement(); s != nil {
 			p.stmtStack.push(s)
@@ -15,6 +15,13 @@ func (p *parser) statements(stop func(token.Kind) bool) []ast.Stmt {
 		p.ensureProgress(before)
 	}
 	return p.stmtStack.take(from)
+}
+
+// startsMember reports whether k ends the statements of a class's method: a
+// visibility modifier starts no statement, so it's the next member, after a
+// block that isn't closed yet.
+func (p *parser) startsMember(k token.Kind) bool {
+	return p.classBodies > 0 && (k == token.Public || k == token.Protected || k == token.Private)
 }
 
 func (p *parser) block() *ast.Block {

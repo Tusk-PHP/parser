@@ -29,6 +29,8 @@ type parser struct {
 
 	depth   int
 	closers []int32
+	// classBodies counts the class bodies around the current position.
+	classBodies int
 
 	stmtStack   scratch[ast.Stmt]
 	exprStack   scratch[ast.Expr]
