@@ -31,6 +31,9 @@ type parser struct {
 	closers []int32
 	// classBodies counts the class bodies around the current position.
 	classBodies int
+	// place is where the next statement is. The statement resets it, so what
+	// is nested in it starts as a lone body.
+	place place
 
 	stmtStack   scratch[ast.Stmt]
 	exprStack   scratch[ast.Expr]
@@ -39,6 +42,20 @@ type parser struct {
 	paramStack  scratch[*ast.Param]
 	memberStack scratch[ast.Member]
 }
+
+// place is where a statement is, which decides what it may declare.
+type place uint8
+
+const (
+	// loneBody is the body of an if or a loop without braces, where PHP takes
+	// no declaration.
+	loneBody place = iota
+	// inBlock is a list of statements, which can declare functions and classes.
+	inBlock
+	// topLevel is directly in a file or namespace, the only place for an
+	// import, a constant or a namespace.
+	topLevel
+)
 
 const (
 	maxDepth            = 4096
@@ -133,6 +150,7 @@ func (p *parser) file(file *ast.File) {
 			file.Stmts = append(file.Stmts, &ast.BadStmt{Span: p.span(start)})
 			continue
 		}
+		p.place = topLevel
 		if s := p.statement(); s != nil {
 			file.Stmts = append(file.Stmts, s)
 		}

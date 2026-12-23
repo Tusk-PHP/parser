@@ -153,6 +153,7 @@ func (p *parser) param() *ast.Param {
 	}
 	if p.startsType() {
 		param.Type = p.typeDecl()
+		p.refuseStatic(param.Type)
 	}
 	if isAmpersand(p.peek()) {
 		p.next()
@@ -213,6 +214,27 @@ func (p *parser) typeDecl() ast.Type {
 		return p.intersection(first, start)
 	}
 	return first
+}
+
+// refuseStatic reports static in the type of a property or parameter. Before
+// PHP 8.0 it is reported as a type already.
+func (p *parser) refuseStatic(t ast.Type) {
+	switch t := t.(type) {
+	case *ast.NamedType:
+		if t.Name != nil && t.Name.Kind == token.Static && p.version >= token.PHP80 {
+			p.errorAt(t.Span, "static can't be the type of a property or parameter")
+		}
+	case *ast.NullableType:
+		p.refuseStatic(t.Inner)
+	case *ast.UnionType:
+		for _, m := range t.Types {
+			p.refuseStatic(m)
+		}
+	case *ast.IntersectionType:
+		for _, m := range t.Types {
+			p.refuseStatic(m)
+		}
+	}
 }
 
 func (p *parser) typeAtom() ast.Type {
@@ -461,6 +483,7 @@ func (p *parser) property(start uint32, doc ast.Span, attrs []*ast.AttributeGrou
 	prop := &ast.Property{Attrs: attrs, Doc: doc, Modifiers: mods}
 	if p.peek() != token.Variable {
 		prop.Type = p.typeDecl()
+		p.refuseStatic(prop.Type)
 	}
 	for {
 		itemStart := p.start()

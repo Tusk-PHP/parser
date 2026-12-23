@@ -245,7 +245,11 @@ func (p *parser) assignment(target ast.Expr, start uint32) ast.Expr {
 
 func (p *parser) variable() ast.Expr {
 	start := p.start()
+	if !p.enter() {
+		return &ast.BadExpr{Span: p.span(start)}
+	}
 	e := p.postfix(p.primary(), start)
+	p.depth--
 	if !p.writable(e) {
 		p.errorAt(e.Bounds(), "expected a variable")
 	}
@@ -806,7 +810,7 @@ func (p *parser) arrayItem() *ast.ArrayItem {
 	if isAmpersand(p.peek()) {
 		p.next()
 		item.ByRef = true
-		item.Value = p.expr()
+		item.Value = p.variable()
 		item.Span = p.span(start)
 		return item
 	}
@@ -816,8 +820,10 @@ func (p *parser) arrayItem() *ast.ArrayItem {
 		if isAmpersand(p.peek()) {
 			p.next()
 			item.ByRef = true
+			value = p.variable()
+		} else {
+			value = p.expr()
 		}
-		value = p.expr()
 	}
 	item.Value = value
 	item.Span = p.span(start)

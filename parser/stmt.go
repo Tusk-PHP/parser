@@ -6,9 +6,14 @@ import (
 )
 
 func (p *parser) statements(stop func(token.Kind) bool) []ast.Stmt {
+	return p.statementsAt(inBlock, stop)
+}
+
+func (p *parser) statementsAt(at place, stop func(token.Kind) bool) []ast.Stmt {
 	from := p.stmtStack.mark()
 	for k := p.peek(); k != eof && k != token.RightBrace && !stop(k) && !p.startsMember(k); k = p.peek() {
 		before := p.pos
+		p.place = at
 		if s := p.statement(); s != nil {
 			p.stmtStack.push(s)
 		}
@@ -25,11 +30,15 @@ func (p *parser) startsMember(k token.Kind) bool {
 }
 
 func (p *parser) block() *ast.Block {
+	return p.blockAt(inBlock)
+}
+
+func (p *parser) blockAt(at place) *ast.Block {
 	start := p.start()
 	if !p.expect(token.LeftBrace) {
 		return nil
 	}
-	stmts := p.statements(noStop)
+	stmts := p.statementsAt(at, noStop)
 	p.expect(token.RightBrace)
 	return &ast.Block{Stmts: stmts, Span: p.span(start)}
 }
@@ -58,6 +67,8 @@ func (p *parser) statement() ast.Stmt {
 
 func (p *parser) statementBody() ast.Stmt {
 	start, doc := p.start(), p.doc()
+	at := p.place
+	p.place = loneBody
 	switch k := p.peek(); k {
 	case token.CloseTag:
 		p.next()
@@ -159,30 +170,41 @@ func (p *parser) statementBody() ast.Stmt {
 		return &ast.HaltCompiler{Span: p.span(start)}
 	case token.Namespace:
 		if p.nameTokens() == 0 {
+			if at != topLevel {
+				p.unexpected("it is only allowed at the top level of a file")
+			}
 			return p.namespace()
 		}
 	case token.Use:
+		p.needsTopLevel(at)
 		return p.use()
 	case token.Const:
+		p.needsTopLevel(at)
 		return p.constStmt(start, doc, nil)
 	case token.Function:
 		if p.isFunctionDecl() {
+			p.needsBlock(at)
 			return p.functionDecl(start, doc, nil)
 		}
 	case token.Abstract, token.Final, token.Class:
+		p.needsBlock(at)
 		return p.classDecl(start, doc, nil)
 	case token.Readonly:
 		if p.peekAt(1) != token.LeftParen {
+			p.needsBlock(at)
 			return p.classDecl(start, doc, nil)
 		}
 	case token.Interface:
+		p.needsBlock(at)
 		return p.interfaceDecl(start, doc, nil)
 	case token.Trait:
+		p.needsBlock(at)
 		return p.traitDecl(start, doc, nil)
 	case token.Enum:
+		p.needsBlock(at)
 		return p.enumDecl(start, doc, nil)
 	case token.Attribute:
-		return p.attributedDecl(start, doc)
+		return p.attributedDecl(start, doc, at)
 	case token.Identifier:
 		if p.peekAt(1) == token.Colon {
 			name := p.identifier()
@@ -207,24 +229,46 @@ func (p *parser) isFunctionDecl() bool {
 	return next == token.Identifier || next == token.Readonly
 }
 
-func (p *parser) attributedDecl(start uint32, doc ast.Span) ast.Stmt {
+// needsTopLevel reports an import or a constant nested in other code. It is
+// still read as one, so what follows it keeps its place.
+func (p *parser) needsTopLevel(at place) {
+	if at != topLevel {
+		p.unexpected("it is only allowed at the top level of a file or namespace")
+	}
+}
+
+// needsBlock reports a function or class that is all there is in the body of
+// an if or a loop: PHP only takes one there in braces.
+func (p *parser) needsBlock(at place) {
+	if at == loneBody {
+		p.unexpected("a declaration here needs to be in braces")
+	}
+}
+
+func (p *parser) attributedDecl(start uint32, doc ast.Span, at place) ast.Stmt {
 	attrsAt := p.pos
 	attrs := p.attributes()
 	doc = p.docSince(attrsAt)
 	switch p.peek() {
 	case token.Function:
 		if p.isFunctionDecl() {
+			p.needsBlock(at)
 			return p.functionDecl(start, doc, attrs)
 		}
 	case token.Abstract, token.Final, token.Class, token.Readonly:
+		p.needsBlock(at)
 		return p.classDecl(start, doc, attrs)
 	case token.Interface:
+		p.needsBlock(at)
 		return p.interfaceDecl(start, doc, attrs)
 	case token.Trait:
+		p.needsBlock(at)
 		return p.traitDecl(start, doc, attrs)
 	case token.Enum:
+		p.needsBlock(at)
 		return p.enumDecl(start, doc, attrs)
 	case token.Const:
+		p.needsTopLevel(at)
 		p.requires(token.PHP85, start, "attributes on constants")
 		return p.constStmt(start, doc, attrs)
 	}
@@ -438,9 +482,13 @@ func (p *parser) foreachStmt() ast.Stmt {
 func (p *parser) foreachTarget() (ast.Expr, bool) {
 	if isAmpersand(p.peek()) {
 		p.next()
-		return p.exprBP(bpAssign + 1), true
+		return p.variable(), true
 	}
-	return destructuring(p.exprBP(bpAssign + 1)), false
+	target := destructuring(p.exprBP(bpAssign + 1))
+	if _, isList := target.(*ast.List); !isList && !p.writable(target) {
+		p.errorAt(target.Bounds(), "expected a variable")
+	}
+	return target, false
 }
 
 func (p *parser) switchStmt() ast.Stmt {
@@ -547,7 +595,7 @@ func (p *parser) namespace() ast.Stmt {
 	}
 	if p.peek() == token.LeftBrace {
 		n.Braced = true
-		n.Stmts = p.block().Stmts
+		n.Stmts = p.blockAt(topLevel).Stmts
 	} else {
 		p.endStatement()
 	}
